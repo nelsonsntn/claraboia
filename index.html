@@ -229,6 +229,15 @@ dialog.f-ficha::backdrop{background:rgba(20,16,12,.55)}
 .ff-body p{margin:0 0 12px}
 .ff-body ol,.ff-body ul{padding-left:22px;margin:0 0 14px}
 .ff-body li{margin-bottom:6px}
+.artes-esc{display:grid;gap:8px;margin:10px 0 4px}
+.arte-op{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--linha);border-radius:12px;padding:10px 12px;background:var(--cartao);color:inherit;font:inherit;cursor:pointer}
+.arte-op .cx{flex:none;width:22px;height:22px;border:1.5px solid var(--linha);border-radius:6px;display:grid;place-items:center;margin-top:2px;font-size:14px;line-height:1}
+.arte-op b{display:block;font-family:Fraunces,Georgia,serif;font-weight:600}
+.arte-op small{display:block;font-size:.88em;opacity:.8}
+.arte-op[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--cartao))}
+.arte-op[aria-pressed="true"] .cx{background:var(--c);border-color:var(--c);color:#fff}
+.arte-op[aria-pressed="true"] .cx::after{content:"✓"}
+.ff-foot button:disabled{opacity:.45;cursor:not-allowed}
 .ff-nota{border-left:3px solid var(--c);padding:6px 10px;background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:0 8px 8px 0;margin-bottom:10px;font-size:15px}
 .ff-nota b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
 .ff-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 22px 18px;flex:none}
@@ -422,6 +431,9 @@ function fNoticias(){
 /*NOTICIAS-JS-FIM*/
 
 const NOTICIAS = [
+  {id:"2026-12-02-i", titulo:"A Bancada com as suas artes", itens:[
+    "Agora você escolhe quais artes quer praticar, uma ou mais, e a Bancada mostra só essas.",
+    "Para mudar, toque em \"mudar artes\" no alto da Bancada, ou em Ajustes → Artes da Bancada. As outras salas continuam abertas no Ateliê."]},
   {id:"2026-12-02-h", titulo:"A sala da Música se acende", itens:[
     "Nova sala no Ateliê: a Música. O instrumento você já tem: a voz, as palmas e os pés.",
     "A Porta Primeira canção tem sete cartas, de um minuto de silêncio escutado a uma canção de quatro frases sobre o seu dia. Com cinco, abre a escada Pulso: 15 cartas e 5 peças de prova, de achar o pulso de uma cantiga ao seu próprio ritmo.",
@@ -490,7 +502,7 @@ const FR = Object.fromEntries(SALAS.desenho.frentes.map(f => [f.id, f.nome]));
 const FRENTES = ["C", "E", "X"];
 const VAZIO = () => ({v:1, ajustes:{som:true, voz:true, acesa:true, dur:10, semana:null, semanas:{}, letra:"normal", tema:"auto"},
   folhas:[], feitas:{}, provas:{}, total:0, jaSei:[], amanha:[], regras:[], proprias:[], passados:[],
-  ultima:null, ultFrente:null, ultimas:{}, ultFrentes:{}, sala:"desenho", kit:null, boas:false, exportado:null});
+  ultima:null, ultFrente:null, ultimas:{}, ultFrentes:{}, sala:"desenho", artes:null, kit:null, boas:false, exportado:null});
 let S;
 try{ const o = JSON.parse(localStorage.getItem(KEY) || "null") || {}; S = Object.assign(VAZIO(), o); S.ajustes = Object.assign(VAZIO().ajustes, o.ajustes || {}); }
 catch(e){ S = VAZIO(); }
@@ -503,6 +515,8 @@ const SA = () => SALAS[S.sala] || SALAS.desenho;
 const salaDe = c => SALAS[c && (c.sala || (c.escada && ESC[c.escada] && ESC[c.escada].sala))] || SA();
 function durAt(a = SA()){ const d = S.ajustes.dur; return a.durs.includes(d) ? d : a.durs.reduce((m, x) => Math.abs(x - d) < Math.abs(m - d) ? x : m); }
 function trocarSala(k){ if(!SALAS[k]) return; S.sala = k; save(); render(); }
+/* artes da Bancada: as salas que a pessoa escolheu; sem escolha ainda, todas */
+const artesBancada = () => { const a = (S.artes || []).filter(k => SALAS[k]); return a.length ? a : SALA_IDS; };
 const KIT = [["branco","Branco","branco"],["amarelo","Amarelo","amarelo-limão"],["vermelho","Vermelho","magenta"],["azul","Azul","azul ultramar"],["escuro","Escuro","siena queimada, preto, ou azul com vermelho"]];
 const kitTxt = k => KIT.filter(([id]) => k[id]).map(([id, n]) => `${n.toLowerCase()}: ${k[id]}`).join(" · ") + (k.extras ? ` · outras: ${k.extras}` : "");
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("Não deu para guardar neste aparelho."); } }
@@ -766,9 +780,11 @@ function irAba(k){ ABA = k; render(); window.scrollTo(0, 0); }
 
 /* ================= BANCADA ================= */
 function telaBancada(){
-  const sg = sugestao(), c = cartaPorId(sg.id), lem = lembretes();
+  const ar = artesBancada();
+  if(!ar.includes(S.sala)){ S.sala = ar[0]; save(); }
+  const sg = sugestao(), c = cartaPorId(sg.id), lem = lembretes().filter(l => ar.includes(salaDe(cartaPorId(l.carta)).id));
   let h = `<div class="f-dia"><h2>Hoje</h2><span>${new Date().toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"})}</span></div>`;
-  if(SALA_IDS.length > 1) h += `<div class="chips" role="group" aria-label="Sala">${SALA_IDS.map(k => `<button class="chip ${S.sala === k ? "on" : ""}" onclick="trocarSala('${k}')">${esc(SALAS[k].nome)}</button>`).join("")}</div>`;
+  h += `<div class="chips" role="group" aria-label="Sala">${ar.length > 1 ? ar.map(k => `<button class="chip ${S.sala === k ? "on" : ""}" onclick="trocarSala('${k}')">${esc(SALAS[k].nome)}</button>`).join("") : `<span class="discreto peq" style="align-self:center">Sala ${SA().de} ${esc(SA().nome)}</span>`}<button class="lnk peq" onclick="escolherArtes()">mudar artes</button></div>`;
   h += `<div class="cartao"><div class="etq">${esc(sg.rot)}</div><div class="hoje-grade">${cartaHTML(c)}
     <div><p style="margin:0 0 6px"><b>${esc(c.nome)}</b></p><p class="discreto peq mat">${esc(c.material || "")}</p>
       <div class="durs" role="group" aria-label="Duração">${SA().durs.map(d => `<button class="chip ${durAt() === d ? "on" : ""}" onclick="S.ajustes.dur=${d};save();render()">${d} min</button>`).join("")}</div>
@@ -795,7 +811,7 @@ function lembreteFeito(id){
 /* ================= ATELIÊ (mapa) ================= */
 function telaAtelie(){
   const A = SA();
-  let h = `<div class="salas">${DADOS.salas.map(a => a.acesa ? `<button class="sala${a.id === A.id ? " atual" : ""}" onclick="trocarSala('${a.id}')" aria-pressed="${a.id === A.id}"><b>${esc(a.nome)}</b><small class="discreto">${a.id === A.id ? "você está aqui" : "sala acesa"}</small></button>`
+  let h = `<div class="salas">${DADOS.salas.map(a => a.acesa ? `<button class="sala${a.id === A.id ? " atual" : ""}" onclick="trocarSala('${a.id}')" aria-pressed="${a.id === A.id}"><b>${esc(a.nome)}</b><small class="discreto">${a.id === A.id ? "você está aqui" : artesBancada().includes(a.id) ? "sala acesa" : "fora da Bancada"}</small></button>`
     : `<div class="sala fechada"><b>${esc(a.nome)}</b><small>ainda fechada</small></div>`).join("")}</div>`;
   if(T[A.textoPorta]) h += `<p class="discreto peq">${esc(A.portaFrase)} <button class="lnk peq" onclick="irAba('estante')">ler na Estante</button></p>`;
   h += `<h2 class="sub">Porta · ${esc(A.portaNome)} <span class="discreto peq" style="font-family:inherit;font-weight:400">${portaFeitas(A)} de 7</span></h2>
@@ -891,6 +907,7 @@ function telaAjustes(){
   return `<h1 class="tit">Ajustes</h1>
    <div class="cartao" style="cursor:pointer" onclick="fNoticias()"><div class="etq">Notícias</div><b>O que mudou em cada atualização <span class="fni-ponto"></span></b><p class="discreto peq fni-sub" style="margin:2px 0 0">${fNotiResumo()}</p></div>
     <div class="cartao" style="cursor:pointer" role="link" onclick="location.href='https://nelsonsntn.github.io/largo/'"><div class="etq">Largo</div><b>← Voltar ao Largo</b><p class="discreto peq" style="margin:2px 0 0">Todos os apps num lugar só</p></div>
+   <div class="cartao" style="cursor:pointer" onclick="escolherArtes()"><div class="etq">Artes da Bancada</div><b>${artesBancada().map(k => esc(SALAS[k].nome)).join(", ")} ›</b><p class="discreto peq" style="margin:2px 0 0">A Bancada mostra só as artes escolhidas. As outras salas continuam no Ateliê.</p></div>
    <div class="cartao" style="cursor:pointer" onclick="comoUsar()"><div class="etq">Como usar</div><b>A Claraboia em poucas linhas ›</b></div>
    <div class="cartao" style="cursor:pointer" onclick="percurso()"><div class="etq">Seu percurso</div><b>${S.total} ${S.total === 1 ? "folha" : "folhas"} ›</b><p class="discreto peq" style="margin:2px 0 0">${SALA_IDS.map(k => `Porta ${SALAS[k].de} ${SALAS[k].nome}: ${portaFeitas(SALAS[k])} de 7`).join(" · ")}</p></div>
    <div class="cartao" style="cursor:pointer" onclick="instalar()"><div class="etq">Instalar</div><b>Pôr a Claraboia na tela inicial ›</b><p class="discreto peq" style="margin:2px 0 0">Funciona sem internet. No iPhone, instalar protege as folhas e as fotos.</p></div>
@@ -914,7 +931,7 @@ function telaAjustes(){
 }
 function comoUsar(){
   fFicha({c:"var(--e-tr)", icone:ICO.porta, kicker:"Como usar", titulo:"A Claraboia", classeFechar:"bt sec", corpo:
-    `<p>Um ateliê de belas artes, iluminado por claraboias. Cada arte é uma sala, e elas se acendem aos poucos. As cinco estão acesas: Desenho, Pintura, Escultura, Fotografia e Cinema. Troque de sala no alto da Bancada ou no Ateliê.</p>
+    `<p>Um ateliê de belas artes, iluminado por claraboias. Cada arte é uma sala, e elas se acendem aos poucos. As seis estão acesas: Desenho, Pintura, Escultura, Fotografia, Cinema e Música. A Bancada mostra só as artes que você escolheu (troque em "mudar artes" ou em Ajustes); todas continuam no Ateliê.</p>
      <p><b>No Desenho e na Pintura, o trabalho é no papel</b>; na Escultura, com as mãos no barro; na Fotografia e no Cinema, com a câmera. O app diz o que fazer, marca o tempo com sinais sonoros e guarda a folha. Pode deixar o celular deitado na mesa.</p>
      <p><b>Bancada:</b> a carta de hoje, em 10, 20 ou 40 minutos (na Pintura e na Escultura, 15, 20 ou 40, porque conta arrumar e limpar). <b>Ateliê:</b> a Porta e as escadas. <b>Gaveta:</b> as suas folhas. <b>Estante:</b> os textos.</p>
      <p><b>Escadas</b> têm 5 degraus (Ver, Repetir, Firmar, Variar, Inventar) e 3 frentes (Clássica, Expressiva, Experimental). Um degrau abre com 2 cartas do anterior e a peça de prova, que você mesmo confere numa lista, sem nota. Ou com "já sei fazer".</p>
@@ -1311,24 +1328,66 @@ function voltarAmanha(){
 }
 
 /* ================= PRIMEIRA ABERTURA ================= */
+const KITS = {
+  desenho:"Lápis, caneta, borracha, papel e um apoio firme.",
+  pintura:"Qualquer guache que tenha branco, amarelo, vermelho, azul e um escuro; dois pincéis, dois potes de água, um pano, um prato e papel grosso.",
+  escultura:"Massinha que não seca, um palito, uma colher e uma base que gire (um prato virado serve).",
+  fotografia:"O celular que você já tem, com a lente limpa. Nada de comprar equipamento.",
+  cinema:"O mesmo celular, deitado, e um apoio: uma pilha de livros serve. Um fone ajuda a ouvir o som.",
+  musica:"A voz, as palmas e os pés. Um copo ou uma panela ajudam. Nada de comprar instrumento."};
+const ORDEM_ARTES = ["desenho","pintura","escultura","fotografia","cinema","musica"].filter(k => SALAS[k]).concat(SALA_IDS.filter(k => !["desenho","pintura","escultura","fotografia","cinema","musica"].includes(k)));
 function boasVindas(){
   fFicha({c:"var(--e-porta)", icone:ICO.porta, kicker:"Bem-vindo", titulo:"A Claraboia", classeFechar:"bt sec",
-    corpo:`<p>Um ateliê de belas artes, iluminado por claraboias. Cada arte é uma sala, e elas se acendem aos poucos. As seis estão acesas: o <b>Desenho</b>, a <b>Pintura</b>, a <b>Escultura</b>, a <b>Fotografia</b>, o <b>Cinema</b> e a <b>Música</b>.</p>
+    corpo:`<p>Um ateliê de belas artes, iluminado por claraboias. Cada arte é uma sala: o <b>Desenho</b>, a <b>Pintura</b>, a <b>Escultura</b>, a <b>Fotografia</b>, o <b>Cinema</b> e a <b>Música</b>.</p>
       <p>No Desenho e na Pintura, o trabalho é no papel; na Escultura, no barro; na Fotografia e no Cinema, com a câmera do celular; na Música, com a voz e o corpo. O app diz o que fazer, marca o tempo e guarda a folha. Sem pontos e sem medalhas. Tudo fica só neste aparelho.</p>
-      <div class="ff-nota"><b>Desenho</b>Lápis, caneta, borracha, papel e um apoio firme.</div>
-      <div class="ff-nota"><b>Pintura</b>Qualquer guache que tenha branco, amarelo, vermelho, azul e um escuro; dois pincéis, dois potes de água, um pano, um prato e papel grosso.</div>
-      <div class="ff-nota"><b>Escultura</b>Massinha que não seca, um palito, uma colher e uma base que gire (um prato virado serve).</div>
-      <div class="ff-nota"><b>Fotografia</b>O celular que você já tem, com a lente limpa. Nada de comprar equipamento.</div>
-      <div class="ff-nota"><b>Cinema</b>O mesmo celular, deitado, e um apoio: uma pilha de livros serve. Um fone ajuda a ouvir o som.</div>
-      <div class="ff-nota"><b>Música</b>A voz, as palmas e os pés. Um copo ou uma panela ajudam. Nada de comprar instrumento.</div>
-      <p class="discreto peq">Cada sala tem uma Porta com sete primeiras folhas. Com cinco, as escadas abrem. Dá para seguir mais de uma sala ao mesmo tempo.</p>`,
-    botoes:`<button class="bt sec" onclick="S.boas=true;save();fFechar();render()">Vou juntar o kit</button><button class="bt sec" onclick="S.boas=true;S.sala='musica';save();fFechar();abrirCarta('MU1')">Começar pela Música</button><button class="bt sec" onclick="S.boas=true;S.sala='escultura';save();fFechar();abrirCarta('BA1')">Começar pela Escultura</button><button class="bt sec" onclick="S.boas=true;S.sala='cinema';save();fFechar();abrirCarta('CI1')">Começar pelo Cinema</button><button class="bt sec" onclick="S.boas=true;S.sala='fotografia';save();fFechar();abrirCarta('FO1')">Começar pela Fotografia</button><button class="bt sec" onclick="S.boas=true;S.sala='pintura';save();fFechar();abrirCarta('PP1')">Começar pela Pintura</button><button class="bt" onclick="S.boas=true;S.sala='desenho';save();fFechar();abrirCarta('PF1')">Começar pelo Desenho</button>`});
+      <p class="discreto peq">Cada sala tem uma Porta com sete primeiras folhas. Com cinco, as escadas abrem.</p>`,
+    botoes:`<button class="bt" onclick="escolherArtes(true)">Seguir</button>`});
+}
+
+/* ================= ESCOLHER AS ARTES ================= */
+let ARTES_SEL = new Set();
+function escolherArtes(primeira){
+  if(S.artes) ARTES_SEL = new Set(artesBancada());
+  else if(primeira) ARTES_SEL = new Set();
+  else { /* quem já usava: vêm marcadas as salas em que já trabalhou */
+    const usadas = new Set(S.folhas.map(f => { const c = cartaPorId(f.carta); return c ? salaDe(c).id : null; }).filter(Boolean));
+    Object.keys(S.feitas).forEach(id => { if(C[id]) usadas.add(salaDe(C[id]).id); });
+    ARTES_SEL = usadas.size ? usadas : new Set([S.sala]);
+  }
+  const novo = !S.boas ? "" : !S.artes ? `<p>Agora a Bancada mostra só as artes que você escolher. Vêm marcadas as salas em que você já trabalhou.</p>` : "";
+  fFicha({c:"var(--e-porta)", icone:ICO.porta, kicker:primeira ? "Bem-vindo" : "Bancada", titulo:"Quais artes você quer praticar?", classeFechar:"bt sec",
+    corpo:`${novo}<p class="discreto peq">Escolha uma ou mais. A Bancada vai mostrar só estas; as outras salas continuam abertas no Ateliê, e dá para mudar quando quiser.</p>
+      <div class="artes-esc" role="group" aria-label="Artes">${ORDEM_ARTES.map(k => `<button type="button" class="arte-op" data-arte="${k}" aria-pressed="${ARTES_SEL.has(k)}" onclick="marcarArte(this)"><span class="cx" aria-hidden="true"></span><span><b>${esc(SALAS[k].nome)}</b><small>${esc(KITS[k] || "")}</small></span></button>`).join("")}</div>`,
+    botoes:`<button class="bt" id="artes-ok" onclick="confirmarArtes(${primeira ? "true" : "false"})"${ARTES_SEL.size ? "" : " disabled"}>${primeira ? "Seguir" : "Guardar"}</button>`});
+}
+function marcarArte(b){
+  const k = b.dataset.arte;
+  if(ARTES_SEL.has(k)) ARTES_SEL.delete(k); else ARTES_SEL.add(k);
+  b.setAttribute("aria-pressed", ARTES_SEL.has(k));
+  const ok = document.getElementById("artes-ok"); if(ok) ok.disabled = !ARTES_SEL.size;
+}
+function confirmarArtes(primeira){
+  if(!ARTES_SEL.size) return;
+  S.artes = ORDEM_ARTES.filter(k => ARTES_SEL.has(k));
+  if(!S.artes.includes(S.sala)) S.sala = S.artes[0];
+  save();
+  if(primeira) return comecarArtes();
+  S.boas = true; save(); fFechar(); render();
+  toast(S.artes.length === 1 ? `A Bancada mostra só a sala ${SALAS[S.artes[0]].de} ${SALAS[S.artes[0]].nome}.` : "Bancada arrumada.");
+}
+function comecarArtes(){
+  const ar = artesBancada();
+  fFicha({c:"var(--e-porta)", icone:ICO.porta, kicker:"Bem-vindo", titulo:"O que juntar", classeFechar:"bt sec",
+    corpo:`${ar.map(k => `<div class="ff-nota"><b>${esc(SALAS[k].nome)}</b>${esc(KITS[k] || "")}</div>`).join("")}
+      <p class="discreto peq">${ar.length > 1 ? "Dá para seguir mais de uma sala ao mesmo tempo; troque de sala no alto da Bancada." : "Para acrescentar outra arte, toque em “mudar artes”, na Bancada."}</p>`,
+    botoes:`<button class="bt sec" onclick="S.boas=true;save();fFechar();render()">Vou juntar o kit</button>${ar.map((k, i) => `<button class="bt${i === 0 ? "" : " sec"}" onclick="S.boas=true;S.sala='${k}';save();fFechar();abrirCarta('${SALAS[k].porta[0]}')">Começar ${SALAS[k].de === "do" ? "pelo" : "pela"} ${esc(SALAS[k].nome)}</button>`).join("")}`});
 }
 
 /* ================= INÍCIO ================= */
 fNotiIniciar({lista:NOTICIAS, chave:"claraboia-noticias", app:"Claraboia", artigo:"na", jaUsava:localStorage.getItem(KEY) != null});
 render();
 if(!S.boas) setTimeout(boasVindas, 300);
+else if(!S.artes) setTimeout(() => escolherArtes(false), 300);
 if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 document.addEventListener("visibilitychange", () => { if(document.hidden) return; if(F) acender(); else render(); });
 </script>
