@@ -76,6 +76,24 @@ textarea{min-height:84px;resize:vertical}
 .met-lin b{font-size:1.5em}
 .met-est{font-size:.92em;color:var(--suave);margin:4px 0 10px;min-height:1.3em}
 .met.calado .met-est{color:inherit;font-weight:600}
+.f-cab .f-cfg.f-ferr{right:50px;display:flex;align-items:center;justify-content:center}
+.f-cab.dois h1,.f-cab.dois p{padding-right:102px}
+.chips.centro{justify-content:center}
+.ferr{scroll-margin-top:10px}
+.ferr-met{margin:4px 0 0;padding:0;border:0}
+.ferr-met .etq{margin-top:8px}
+.pulsos{display:flex;justify-content:center;gap:12px;margin:4px 0 8px}
+.pulsos i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acento);transition:background .05s}
+.pulsos i.forte{width:18px;height:18px}
+.pulsos i.agora{background:var(--acento)}
+.relogio{font-family:var(--f-serif);font-size:3.4em;font-weight:600;text-align:center;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.relogio-box.troca .relogio{color:var(--suave)}
+.centro-bts{text-align:center}
+.valores{display:grid;grid-template-columns:repeat(var(--n),1fr);border:1px solid var(--linha);border-radius:10px;overflow:hidden;margin:4px 0 8px}
+.valores span{aspect-ratio:1/1.5;display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px;font-family:var(--f-sans)}
+#valTela{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;cursor:pointer}
+#valTela span{flex:1;display:flex;align-items:center;padding-left:18px;font-size:15px;font-family:var(--f-sans)}
+#valTela small{position:absolute;right:14px;bottom:14px;color:#eee;font-size:13px}
 .gpul{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:4px 0 6px}
 .gg{display:flex;gap:5px}
 .gc{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:15px;transition:transform .06s}
@@ -431,6 +449,11 @@ function fNoticias(){
 /*NOTICIAS-JS-FIM*/
 
 const NOTICIAS = [
+  {id:"2026-12-02-j", titulo:"Uma caixa de ferramentas", itens:[
+    "No alto, ao lado da engrenagem, há agora uma caixa de ferramentas para usar fora das cartas.",
+    "Metrônomo livre, com o andamento que você escolhe (ou toca), o acento do compasso e o modo some e volta; e a nota de referência, do Dó ao Si, com o Lá de 440.",
+    "Cronômetro de poses, como numa sessão de modelo vivo, e um temporizador simples, com os mesmos sinais das cartas.",
+    "Escala de valores em cinco ou nove cinzas, para comparar com a sua mistura. Cada sala do Ateliê aponta as ferramentas que lhe servem."]},
   {id:"2026-12-02-i", titulo:"A Bancada com as suas artes", itens:[
     "Agora você escolhe quais artes quer praticar, uma ou mais, e a Bancada mostra só essas.",
     "Para mudar, toque em \"mudar artes\" no alto da Bancada, ou em Ajustes → Artes da Bancada. As outras salas continuam abertas no Ateliê."]},
@@ -588,10 +611,10 @@ function metClique(t, forte){
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.08);
 }
 function metAgenda(){
-  const a = ac(), seg = 60 / MET.bpm, cel = MET.c.grade ? metCelulas(MET.c).length : 0;
+  const a = ac(), seg = 60 / MET.bpm, cel = MET.c && MET.c.grade ? metCelulas(MET.c).length : 0;
   while(MET.prox < a.currentTime + 0.12){
     const n = MET.n, calado = metCalado(n);
-    if(!calado && S.ajustes.som) metClique(MET.prox, cel ? n % 4 === 0 : false);
+    if(!calado && S.ajustes.som) metClique(MET.prox, cel ? n % 4 === 0 : (MET.comp > 1 && n % MET.comp === 0));
     const atraso = Math.max(0, (MET.prox - a.currentTime) * 1000);
     MET.vis.push(setTimeout(() => metVer(n, calado, cel), atraso));
     MET.n++; MET.prox += seg;
@@ -603,8 +626,9 @@ function metVer(n, calado, cel){
   document.querySelectorAll(".gpul .gc.agora").forEach(x => x.classList.remove("agora"));
   const box = document.querySelector(".met"); if(box) box.classList.toggle("calado", calado);
   if(cel && !calado){ const x = document.querySelector(`.gpul .gc[data-k="${n % cel}"]`); if(x) x.classList.add("agora"); }
+  if(MET.livre && !calado){ const x = document.querySelectorAll(".pulsos i")[n % MET.comp]; if(x){ x.classList.add("agora"); setTimeout(() => x.classList.remove("agora"), 140); } }
 }
-function metAlterna(){ if(!MET) return; MET.on ? metParar() : metTocar(); desenharFlow(); }
+function metAlterna(){ if(!MET) return; MET.on ? metParar() : metTocar(); MET.livre ? render() : desenharFlow(); }
 function metTocar(){
   if(!MET || MET.on) return; if(!S.ajustes.som) toast("O som está desligado nos ajustes: só a grade vai acender.");
   const a = ac(); MET.on = true; MET.n = 0; MET.prox = a.currentTime + 0.15; metAgenda(); MET.timer = setInterval(metAgenda, 25); acender();
@@ -612,7 +636,191 @@ function metTocar(){
 function metParar(){
   if(!MET) return; clearInterval(MET.timer); MET.vis.forEach(clearTimeout); MET.vis = []; MET.on = false; MET.timer = null;
 }
-function metBpm(d){ if(!MET) return; MET.bpm = Math.max(40, Math.min(200, MET.bpm + d)); const b = document.getElementById("metBpm"); if(b) b.textContent = MET.bpm; }
+function metBpm(d){ if(!MET) return; MET.bpm = Math.max(40, Math.min(200, MET.bpm + d)); const b = document.getElementById("metBpm"); if(b) b.textContent = MET.bpm; if(MET.livre){ FA().bpm = MET.bpm; save(); } }
+
+/* ================= FERRAMENTAS (fora das cartas; tudo gerado na hora, nada é gravado) ================= */
+const FERR_PADRAO = {bpm:80, comp:4, some:0, nota:5, grave:false, poses:"um", min:5, val:5};
+function FA(){ const f = S.ajustes.ferr = S.ajustes.ferr || {}; for(const k in FERR_PADRAO) if(!(k in f)) f[k] = FERR_PADRAO[k]; return f; }
+const FERR = [["ferrMet","Metrônomo"],["ferrNota","Nota"],["ferrPoses","Poses"],["ferrTempo","Temporizador"],["ferrVal","Valores"]];
+const ICO_FERR = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h18v10H3z"/><path d="M9 9V6.3h6V9"/><path d="M3 13.2h18"/><path d="M10.4 12v2.6h3.2V12"/></g></svg>';
+function irFerr(sec){ ABA = "ferramentas"; render(); const el = document.getElementById(sec); el ? el.scrollIntoView({block:"start"}) : window.scrollTo(0, 0); }
+function ferrSet(k, v){ FA()[k] = v; save(); render(); }
+function ferrParar(){ if(MET && MET.livre) metParar(); notaParar(); ftParar(); if(!(MET && MET.on)) apagar(); }
+
+/* metrônomo livre: o mesmo motor das cartas, sem carta */
+function metLivre(){
+  const F = FA();
+  if(!MET || !MET.livre){ metParar(); MET = {c:null, livre:true, bpm:F.bpm, some:F.some, comp:F.comp, on:false, n:0, prox:0, timer:null, vis:[]}; }
+  return MET;
+}
+function metComp(k){ FA().comp = k; if(MET && MET.livre) MET.comp = k; save(); render(); }
+function metSome(k){ FA().some = k; if(MET && MET.livre){ MET.some = k; } save(); render(); }
+let TAPS = [];
+function metTap(){
+  const t = performance.now(); TAPS = TAPS.filter(x => t - x < 2500).slice(-4); TAPS.push(t);
+  if(TAPS.length < 2){ toast("Continue tocando no andamento."); return; }
+  const iv = (TAPS[TAPS.length - 1] - TAPS[0]) / (TAPS.length - 1);
+  const m = metLivre(); m.bpm = Math.max(40, Math.min(200, Math.round(60000 / iv)));
+  FA().bpm = m.bpm; save(); const b = document.getElementById("metBpm"); if(b) b.textContent = m.bpm;
+}
+function ferrMetHTML(){
+  const m = metLivre(), F = FA();
+  return `<section class="cartao ferr" id="ferrMet"><div class="etq">Metrônomo · Música</div>
+    <div class="met ferr-met${m.on && m.some && metCalado(m.n) ? " calado" : ""}">
+      <div class="pulsos" aria-hidden="true">${Array.from({length:m.comp}, (_, i) => `<i class="${i === 0 && m.comp > 1 ? "forte" : ""}"></i>`).join("")}</div>
+      <div class="met-lin"><button class="chip" onclick="metBpm(-5)" aria-label="5 mais devagar">−</button><span><b id="metBpm">${m.bpm}</b> por minuto</span><button class="chip" onclick="metBpm(5)" aria-label="5 mais rápido">+</button></div>
+      <div class="chips centro"><button class="chip" onclick="metBpm(-1)" aria-label="1 mais devagar">−1</button><button class="chip" onclick="metTap()">toque o andamento</button><button class="chip" onclick="metBpm(1)" aria-label="1 mais rápido">+1</button></div>
+      <div class="etq">Tempos por compasso</div>
+      <div class="chips centro">${[1,2,3,4].map(k => `<button class="chip ${F.comp === k ? "on" : ""}" onclick="metComp(${k})">${k === 1 ? "sem acento" : k}</button>`).join("")}</div>
+      <div class="etq">Sumir</div>
+      <div class="chips centro">${[[0,"nunca"],[4,"some 4, volta"],[8,"some 8, volta"]].map(([k, n]) => `<button class="chip ${F.some === k ? "on" : ""}" onclick="metSome(${k})">${n}</button>`).join("")}</div>
+      <div class="met-est" id="metEst">${m.on ? metEstado() : (m.some ? `Toca ${m.some} tempos, cala ${m.some}. No silêncio, continue sozinho.` : "Um clique por tempo.")}</div>
+      <button class="bt grande ${m.on ? "sec" : ""}" id="metBt" onclick="metAlterna()">${m.on ? "Parar o metrônomo" : "Tocar o metrônomo"}</button>
+    </div></section>`;
+}
+
+/* nota de referência: Lá 440, escala de Dó a Si (temperamento igual) */
+const NOTAS = [["Dó",261.63],["Ré",293.66],["Mi",329.63],["Fá",349.23],["Sol",392.00],["Lá",440.00],["Si",493.88]];
+let NOTA = null;
+const notaFreq = () => { const F = FA(); return NOTAS[F.nota][1] / (F.grave ? 2 : 1); };
+function notaTocar(){
+  if(!S.ajustes.som){ toast("O som está desligado nos ajustes."); return; }
+  const a = ac(), t = a.currentTime, f = notaFreq(), g = a.createGain(), g2 = a.createGain(), o1 = a.createOscillator(), o2 = a.createOscillator();
+  o1.type = "sine"; o2.type = "triangle"; o1.frequency.value = f; o2.frequency.value = f; g2.gain.value = 0.35;
+  o1.connect(g); o2.connect(g2).connect(g); g.connect(a.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.08);
+  o1.start(t); o2.start(t);
+  NOTA = {o1, o2, g, timer:setTimeout(() => { notaParar(); if(ABA === "ferramentas") render(); }, 30000)};
+}
+function notaParar(){
+  if(!NOTA) return; const n = NOTA; NOTA = null; clearTimeout(n.timer);
+  try{ const t = ac().currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(Math.max(n.g.gain.value, 0.0001), t); n.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); n.o1.stop(t + 0.3); n.o2.stop(t + 0.3); }catch(e){}
+}
+function notaAlterna(){ NOTA ? notaParar() : notaTocar(); render(); }
+function notaMuda(){ if(NOTA){ const t = ac().currentTime, f = notaFreq(); [NOTA.o1, NOTA.o2].forEach(o => o.frequency.setTargetAtTime(f, t, 0.02)); } render(); }
+function ferrNota(i){ FA().nota = i; save(); notaMuda(); }
+function ferrGrave(){ FA().grave = !FA().grave; save(); notaMuda(); }
+function ferrNotaHTML(){
+  const F = FA();
+  return `<section class="cartao ferr" id="ferrNota"><div class="etq">Nota de referência · Música</div>
+    <p class="peq" style="margin:0 0 6px">Ouça, cante junto e sustente. O Lá é o de 440, o do diapasão. A nota toca até você parar (no máximo 30 segundos).</p>
+    <div class="chips centro">${NOTAS.map(([n], i) => `<button class="chip ${F.nota === i ? "on" : ""}" onclick="ferrNota(${i})">${n}</button>`).join("")}</div>
+    <div class="chips centro"><button class="chip ${F.grave ? "on" : ""}" onclick="ferrGrave()" aria-pressed="${F.grave}">uma oitava abaixo</button></div>
+    <button class="bt grande ${NOTA ? "sec" : ""}" onclick="notaAlterna()">${NOTA ? "Parar a nota" : `Tocar o ${NOTAS[F.nota][0]}`}</button></section>`;
+}
+
+/* cronômetro de poses e temporizador: um relógio só */
+const POSES = [
+  {id:"gestos", nome:"Gestos", fila:[[10,30]]},
+  {id:"um", nome:"Um minuto", fila:[[5,60]]},
+  {id:"classica", nome:"Sessão clássica", fila:[[5,60],[3,300],[1,1200]]},
+  {id:"longas", nome:"Poses longas", fila:[[3,600]]}];
+const TROCA = 10;
+const filaTxt = p => p.fila.map(([q, s]) => `${q} × ${minTxt(s)}`).join(", ");
+const filaMin = p => Math.round((p.fila.reduce((a, [q, s]) => a + q * s, 0) + (p.fila.reduce((a, [q]) => a + q, 0) - 1) * TROCA) / 60);
+const falado = s => s < 60 ? `${s} segundos` : (s === 60 ? "1 minuto" : `${Math.round(s / 60)} minutos`);
+let FT = null;
+function ftComecar(tipo){
+  ftParar(); const F = FA(); let segs = [];
+  if(tipo === "poses"){
+    const p = POSES.find(x => x.id === F.poses) || POSES[1], lista = p.fila.flatMap(([q, s]) => Array(q).fill(s));
+    lista.forEach((s, i) => {
+      if(i) segs.push({seg:TROCA, troca:true, rot:`Troque a folha · depois, pose ${i + 1} de ${lista.length}: ${minTxt(s)}`});
+      segs.push({seg:s, rot:`Pose ${i + 1} de ${lista.length} · ${minTxt(s)}`, fala:`Pose ${i + 1}. ${falado(s)}.`});
+    });
+  } else segs = [{seg:F.min * 60, rot:`Temporizador · ${F.min} min`}];
+  if(!S.ajustes.som) toast("O som está desligado nos ajustes: só o relógio vai avisar.");
+  FT = {tipo, segs, i:0, fim:0, resta:0, pausado:false, timer:null};
+  ftSeg(0); FT.timer = setInterval(ftTick, 250); acender(); render();
+}
+function ftSeg(i){
+  const s = FT.segs[i]; FT.i = i; FT.resta = s.seg; FT.fim = Date.now() + s.seg * 1000 / VEL;
+  if(s.troca){ sinalSuave(); falar("Troque a folha."); } else { sinalInicio(); if(s.fala) falar(s.fala); }
+  ftVer();
+}
+function ftTick(){
+  if(!FT || FT.pausado) return;
+  const r = (FT.fim - Date.now()) * VEL / 1000;
+  if(r <= 0){ FT.i + 1 < FT.segs.length ? ftSeg(FT.i + 1) : ftFim(); return; }
+  FT.resta = r; ftVer();
+}
+function ftVer(){
+  if(!FT) return; const s = FT.segs[FT.i];
+  const r = document.getElementById("ftRel"); if(r) r.textContent = fmt(Math.ceil(FT.resta));
+  const o = document.getElementById("ftRot"); if(o) o.textContent = s.rot;
+  const b = document.getElementById("ftBox"); if(b) b.classList.toggle("troca", !!s.troca);
+}
+function ftFim(){
+  const tipo = FT.tipo; ftParar(); sinalFim(); falar(tipo === "poses" ? "Fim da sessão." : "Acabou o tempo.");
+  if(!(MET && MET.on)) apagar(); if(ABA === "ferramentas") render();
+  toast(tipo === "poses" ? "Fim da sessão. Bom trabalho." : "Acabou o tempo.");
+}
+function ftParar(){ if(FT){ clearInterval(FT.timer); FT = null; } }
+function ftPausa(){
+  if(!FT) return;
+  if(FT.pausado){ FT.fim = Date.now() + FT.resta * 1000 / VEL; FT.pausado = false; }
+  else { FT.resta = Math.max(0, (FT.fim - Date.now()) * VEL / 1000); FT.pausado = true; }
+  render();
+}
+function ftPular(){ if(!FT) return; FT.pausado = false; FT.i + 1 < FT.segs.length ? ftSeg(FT.i + 1) : ftFim(); render(); }
+function ftPararBt(){ ftParar(); if(!(MET && MET.on)) apagar(); render(); }
+function ftPainel(){
+  const s = FT.segs[FT.i];
+  return `<div class="relogio-box${s.troca ? " troca" : ""}" id="ftBox"><div class="relogio" id="ftRel" aria-live="off">${fmt(Math.ceil(FT.resta))}</div>
+    <p class="discreto" id="ftRot" style="text-align:center;margin:0 0 10px">${s.rot}</p></div>
+    <div class="centro-bts"><button class="bt" onclick="ftPausa()">${FT.pausado ? "Continuar" : "Pausar"}</button>${FT.tipo === "poses" ? `<button class="bt sec" onclick="ftPular()">Pular</button>` : ""}<button class="bt sec" onclick="ftPararBt()">Parar</button></div>`;
+}
+function ferrPosesHTML(){
+  const F = FA(), p = POSES.find(x => x.id === F.poses) || POSES[1];
+  let h = `<section class="cartao ferr" id="ferrPoses"><div class="etq">Cronômetro de poses · Desenho, Pintura, Escultura</div>`;
+  if(FT && FT.tipo === "poses") return h + ftPainel() + `</section>`;
+  h += `<p class="peq" style="margin:0 0 6px">Como numa sessão de modelo vivo: uma pose por vez, com um sinal no começo de cada uma e ${TROCA} segundos para trocar a folha. O modelo pode ser uma pessoa, um objeto que você vira de lado ou você mesmo no espelho.</p>
+    <div class="chips">${POSES.map(x => `<button class="chip ${p.id === x.id ? "on" : ""}" onclick="ferrSet('poses','${x.id}')">${x.nome}</button>`).join("")}</div>
+    <p class="discreto peq">${filaTxt(p)} · uns ${filaMin(p)} min no todo</p>
+    <button class="bt grande" onclick="ftComecar('poses')">Começar a sessão</button>`;
+  return h + `</section>`;
+}
+function ferrMin(d){ FA().min = Math.max(1, Math.min(120, FA().min + d)); save(); render(); }
+function ferrTempoHTML(){
+  const F = FA();
+  let h = `<section class="cartao ferr" id="ferrTempo"><div class="etq">Temporizador · todas as salas</div>`;
+  if(FT && FT.tipo === "tempo") return h + ftPainel() + `</section>`;
+  h += `<div class="met-lin"><button class="chip" onclick="ferrMin(-1)" aria-label="1 minuto a menos">−</button><span><b>${F.min}</b> min</span><button class="chip" onclick="ferrMin(1)" aria-label="1 minuto a mais">+</button></div>
+    <div class="chips centro">${[1,5,10,15,20,30].map(m => `<button class="chip ${F.min === m ? "on" : ""}" onclick="ferrSet('min',${m})">${m} min</button>`).join("")}</div>
+    <button class="bt grande" onclick="ftComecar('tempo')">Começar</button>`;
+  return h + `</section>`;
+}
+
+/* escala de valores: cinzas em passos iguais, do branco ao preto */
+const tons = n => Array.from({length:n}, (_, i) => { const L = Math.round(96 - 88 * i / (n - 1)); return {bg:`hsl(0 0% ${L}%)`, fg:L > 50 ? "#222" : "#eee"}; });
+function valTela(){
+  const d = document.createElement("div"); d.id = "valTela"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Escala de valores em tela cheia. Toque para fechar.");
+  d.innerHTML = tons(FA().val).map((t, i) => `<span style="background:${t.bg};color:${t.fg}">${i + 1}</span>`).join("") + `<small>toque para fechar</small>`;
+  const fechar = () => { d.remove(); document.removeEventListener("keydown", tecla); };
+  const tecla = e => { if(e.key === "Escape") fechar(); };
+  d.onclick = fechar; document.addEventListener("keydown", tecla); document.body.appendChild(d);
+}
+function ferrValHTML(){
+  const n = FA().val;
+  return `<section class="cartao ferr" id="ferrVal"><div class="etq">Escala de valores · Pintura, Desenho</div>
+    <p class="peq" style="margin:0 0 6px">Cinzas em passos iguais, do branco (1) ao escuro (${n}). Ponha a sua escala do lado e compare: a ordem está certa? Os passos parecem do mesmo tamanho?</p>
+    <div class="chips">${[[5,"cinco passos"],[9,"nove passos"]].map(([k, t]) => `<button class="chip ${n === k ? "on" : ""}" onclick="ferrSet('val',${k})">${t}</button>`).join("")}</div>
+    <div class="valores" style="--n:${n}">${tons(n).map((t, i) => `<span style="background:${t.bg};color:${t.fg}">${i + 1}</span>`).join("")}</div>
+    <button class="bt sec" onclick="valTela()">Tela cheia</button>
+    <p class="discreto peq">A tela não é o papel: serve para comparar a ordem e o tamanho dos passos, não para acertar o tom exato.</p></section>`;
+}
+
+function telaFerramentas(){
+  let h = `<div class="f-dia"><h2>Ferramentas</h2><span>fora das cartas, quando quiser</span></div>`;
+  h += `<div class="chips" role="group" aria-label="Ir para">${FERR.map(([id, n]) => `<button class="chip" onclick="irFerr('${id}')">${n}</button>`).join("")}</div>`;
+  h += ferrMetHTML() + ferrNotaHTML() + ferrPosesHTML() + ferrTempoHTML() + ferrValHTML();
+  h += `<p class="discreto peq">Tudo aqui é gerado na hora pelo aparelho: o app não ouve nem grava. Ao sair desta tela, o som e os relógios param.</p>`;
+  return h;
+}
+const FERR_SALA = {musica:[["ferrMet","metrônomo"],["ferrNota","nota de referência"]], desenho:[["ferrPoses","cronômetro de poses"],["ferrVal","escala de valores"]],
+  pintura:[["ferrVal","escala de valores"],["ferrPoses","cronômetro de poses"]], escultura:[["ferrPoses","cronômetro de poses"]],
+  fotografia:[["ferrTempo","temporizador"]], cinema:[["ferrTempo","temporizador"]]};
+const ferrAtalho = A => FERR_SALA[A.id] ? `<p class="discreto peq">Ferramentas da sala: ${FERR_SALA[A.id].map(([id, n]) => `<button class="lnk peq" onclick="irFerr('${id}')">${n}</button>`).join(" · ")}</p>` : "";
 
 /* ================= FOTOS (IndexedDB, só no aparelho) ================= */
 let DB = null;
@@ -760,7 +968,8 @@ function jaSei(e, n){
 let ABA = "bancada";
 const ABAS = [["bancada","Bancada"],["atelie","Ateliê"],["gaveta","Gaveta"],["estante","Estante"]];
 function topoHTML(){
-  return `<div class="f-cab"><h1>Claraboia</h1><p>Sala ${SA().de} ${esc(SA().nome)} · belas artes</p>
+  return `<div class="f-cab dois"><h1>Claraboia</h1><p>Sala ${SA().de} ${esc(SA().nome)} · belas artes</p>
+    <button class="f-cfg f-ferr" aria-label="Ferramentas" title="Ferramentas"${ABA === "ferramentas" ? ' aria-current="page"' : ""} onclick="irAba('ferramentas')">${ICO_FERR}</button>
     <button class="f-cfg f-noti-ponto" aria-label="Ajustes" title="Ajustes"${ABA === "ajustes" ? ' aria-current="page"' : ""} onclick="irAba('ajustes')">⚙</button></div>
     <div class="f-abas" role="tablist">${ABAS.map(([k, n]) => `<button role="tab" aria-selected="${ABA === k}" onclick="irAba('${k}')">${n}</button>`).join("")}</div>`;
 }
@@ -772,11 +981,11 @@ function aplicarAjustes(){
 function render(){
   aplicarAjustes(); soltarURLs();
   $("#topo").innerHTML = topoHTML();
-  $("#main").innerHTML = ({bancada:telaBancada, atelie:telaAtelie, gaveta:telaGaveta, estante:telaEstante, ajustes:telaAjustes})[ABA]();
+  $("#main").innerHTML = ({bancada:telaBancada, atelie:telaAtelie, gaveta:telaGaveta, estante:telaEstante, ajustes:telaAjustes, ferramentas:telaFerramentas})[ABA]();
   const salaAtual = $(".salas .atual"); if(salaAtual){ const r = salaAtual.parentElement; r.scrollLeft = salaAtual.offsetLeft - (r.clientWidth - salaAtual.offsetWidth) / 2; }
   pintarFotos($("#main")); fNotiMarca();
 }
-function irAba(k){ ABA = k; render(); window.scrollTo(0, 0); }
+function irAba(k){ if(ABA === "ferramentas" && k !== "ferramentas") ferrParar(); ABA = k; render(); window.scrollTo(0, 0); }
 
 /* ================= BANCADA ================= */
 function telaBancada(){
@@ -822,6 +1031,7 @@ function telaAtelie(){
   if(A.id === "musica") h += `<p class="discreto peq">A voz, as palmas e os pés bastam; um objeto que soa (um copo, uma panela) ajuda. O metrônomo é do app, e o app não ouve nem grava você. Nada de gritar: se doer, mais baixo.</p>`;
   if(A.id === "escultura") h += `<p class="discreto peq">Massinha que não seca, um palito, uma colher e uma base que gire (um prato virado serve). Nada de lâmina nesta escada, e barro não vai no ralo: lave as mãos primeiro num balde.</p>`;
   if(A.id === "cinema") h += `<p class="discreto peq">Basta o celular, deitado, e um apoio (uma pilha de livros serve). Gente só de longe ou com consentimento, nada de música com direitos, e o app não guarda vídeo: na Gaveta vai um fotograma.</p>`;
+  h += ferrAtalho(A);
   h += `<h2 class="sub">Escadas</h2>`;
   for(const es of A.escadas){
     if(!es.degraus){ h += `<div class="preparo"><b>${esc(es.nome)}</b><span class="peq">em preparação</span></div>`; continue; }
@@ -938,6 +1148,7 @@ function comoUsar(){
      <p><b>Emperrei:</b> para quando o desenho, a pintura, a peça ou a foto não sai. Cinco saídas curtas, próprias de cada sala.</p>
      <p><b>Pintura:</b> qualquer guache serve, se tiver branco, amarelo, vermelho, azul e um escuro. A primeira carta da Porta faz o mapa do seu kit, e as cartas pedem pela função ("o seu escuro"), não pela marca.</p>
      <p><b>Música:</b> a voz e o corpo são os instrumentos. Algumas cartas trazem o metrônomo, que toca um clique no andamento da carta (às vezes ele some e você continua sozinho), e a grade de pulsos: ■ bate, □ silêncio. O app não ouve nem grava: na Gaveta vai, se quiser, a foto da página do caderno. Repertório só de cantigas tradicionais.</p>
+     <p><b>Ferramentas</b> (a caixa no alto, ao lado da engrenagem): metrônomo, nota de referência, cronômetro de poses, temporizador e escala de valores, para usar fora das cartas. Ao sair da tela, o som e os relógios param.</p>
      <p><b>Escultura:</b> massinha que não seca para o dia a dia, argila só para as peças que vão ficar. Algumas cartas trazem a volta: você gira a base e olha a peça de quatro lados. No fim, a peça quase sempre volta a ser bola; a foto fica na Gaveta.</p>
      <p><b>Fotografia:</b> a câmera do celular basta. Algumas cartas dão um rolo de poses, que acaba. Na Gaveta vai uma foto escolhida da galeria. Gente só com consentimento, e nada é publicado.</p>
      <p><b>Cinema:</b> o celular deitado e um apoio bastam. Algumas cartas trazem uma lista de planos, que você marca ao filmar. O app não guarda vídeo: na Gaveta vai um fotograma (um print do vídeo). Nada de música com direitos, gente só de longe ou com consentimento, e nada é publicado.</p>
