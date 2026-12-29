@@ -236,6 +236,7 @@ button.sala{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .f-mao.mini .fc-passo{display:none}
 .f-carta.feita{filter:saturate(.4)}
 .f-carta.feita>*{opacity:.75}
+.f-carta.feita,.f-mao.mini .f-carta.feita{padding-bottom:24px}
 .f-carta.feita::after{content:"✓";position:absolute;right:10px;bottom:4px;font-size:20px;color:var(--c);font-weight:700}
 .f-carta.fechada{cursor:default;box-shadow:none;background:transparent;border-style:dashed}
 .f-carta.fechada>*{opacity:.5}
@@ -687,7 +688,43 @@ function fNoticias(){
 }
 /*NOTICIAS-JS-FIM*/
 
+const ESTANTES = {
+  cinema:["filmes mudos", ["<i>A saída da fábrica Lumière</i> (1895)", "<i>Viagem à Lua</i>, Méliès (1902)", "<i>O gabinete do doutor Caligari</i> (1920)", "<i>O garoto</i>, Chaplin (1921)", "<i>Nosferatu</i> (1922)", "<i>Sherlock Jr.</i>, Keaton (1924)", "<i>O encouraçado Potemkin</i> (1925)", "<i>Limite</i>, Mário Peixoto (1931)"]],
+  letras:["o que ler", ["um conto de Machado de Assis", "a carta de Pero Vaz de Caminha", "um poema de Cecília Meireles", "um conto de Tchekhov", "um haicai de Bashô"]],
+  arquitetura:["o que olhar, de fora", ["a igreja mais antiga da sua cidade", "o mercado", "a praça", "uma casa de porta e janela", "a estação"]]
+};
+const PONTES = {
+  desenho:[["escultura","Do contorno ao volume: Escultura"]],
+  pintura:[["fotografia","A mesma luz, outro meio: Fotografia"]],
+  teatro:[["musica","O mesmo corpo, a voz: Música"]],
+  danca:[["https://clarejo.com.br/coxia/","O corpo sem plateia: Coxia"]],
+  arquitetura:[["https://clarejo.com.br/galpao/","Ficar de pé: Galpão"]],
+  letras:[["teatro","Dizer o que se escreveu: Teatro"]]
+};
+const TRILHAS = [
+  ["Um dia de ateliê", ["desenho","pintura","musica","letras","danca"], "porta"],
+  ["Olhar", ["desenho","fotografia","cinema","pintura","arquitetura"], "ver"],
+  ["Corpo", ["danca","teatro","musica","escultura","desenho"], "ver"]
+];
+function extrasHTML(id){
+  const cx = (t, d, corpo) => `<details class="cartao"><summary><b>${t}</b> <span class="discreto peq">${d}</span></summary>${corpo}</details>`;
+  let h = ESTANTES[id] ? cx("Estante", ESTANTES[id][0] + ", só os nomes", `<p class="peq">${ESTANTES[id][1].join("; ")}.</p>`) : "";
+  h += (PONTES[id] || []).map(([d, t]) => `<p class="peq"><button class="lnk peq" onclick="${d.startsWith("http") ? `location.href='${d}'` : `trocarSala('${d}')`}">${t} ›</button></p>`).join("");
+  return h + cx("Trilhas", "cinco cartas por várias salas", TRILHAS.map(([n, salas, tipo]) => `<p class="peq"><b>${n}:</b> ${salas.map(s => { const a = SALAS[s], c = tipo === "porta" ? a.porta[0] : Object.values(a.escadas[0].degraus[0].cartas)[0]; return `<button class="lnk peq" onclick="fichaCarta('${c}')">${esc(a.nome)}</button>`; }).join(" · ")}</p>`).join(""));
+}
+const ESCUTA = [
+  ["Para desacelerar", ["comece com um samba de roda ou um baião e termine com a <i>Gymnopédie nº 1</i>, de Erik Satie", "Bach, a Sarabanda de uma das <i>Suítes para violoncelo</i>"]],
+  ["Para o cansaço", ["Debussy, <i>Clair de lune</i>", "canto gregoriano", "as valsas para violão de Dilermando Reis"]],
+  ["Para o peso", ["Samuel Barber, <i>Adagio para cordas</i>", "Bach, <i>Suítes para violoncelo</i>", "Pixinguinha, <i>Carinhoso</i>"]],
+  ["Para juntar a atenção", ["choro instrumental, como o de Jacob do Bandolim", "Bach, <i>Variações Goldberg</i>", "Arvo Pärt, <i>Für Alina</i>"]],
+  ["Para fazer algo", ["Vivaldi, <i>As quatro estações</i>", "Bach, <i>Concertos de Brandemburgo</i>", "Miles Davis, <i>Kind of Blue</i>"]],
+  ["Com energia", ["forró pé de serra, como o de Luiz Gonzaga", "Beethoven, o último movimento da <i>Sinfonia nº 7</i>", "afrobeat, como o de Fela Kuti"]]
+];
 const NOTICIAS = [
+  {id:"2026-12-29-escuta", titulo:"Estantes, pontes e trilhas", itens:[
+    "Estantes no Cinema, nas Letras e na Arquitetura; pontes entre salas; três trilhas de cinco cartas.",
+    "Na sala da Música, no Ateliê, uma lista curta do que ouvir, a mesma que o Largo sugere."
+  ]},
   {id:"2026-12-29-arquitetura-escadas", titulo:"A sala da Arquitetura completa", itens:[
     "Quatro escadas novas: Luz, Caminho, Abrigo e Lugar, com cinco degraus cada.",
     "Seguir o sol pela casa, abrir passagem, fazer um abrigo de papel e projetar um canto."
@@ -1098,6 +1135,13 @@ function ferrPosesHTML(){
     <div class="chips">${POSES.map(x => `<button class="chip ${p.id === x.id ? "on" : ""}" onclick="ferrSet('poses','${x.id}')">${x.nome}</button>`).join("")}</div>
     <p class="discreto peq">${filaTxt(p)} · uns ${filaMin(p)} min no todo</p>
     <button class="bt grande" onclick="ftComecar('poses')">Começar a sessão</button>`;
+  h += `<details style="margin-top:10px"><summary><b>Roda de croqui</b> <span class="discreto peq">entre amigos, um aparelho conduz</span></summary>
+    <p class="peq">Este aparelho marca as poses. Cada um posa uma vez, vestido, numa posição confortável; quem posa escolhe e pode parar quando quiser. Ninguém é fotografado sem pedir, e ninguém dá nota.</p>
+    <p class="peq"><b>Jogos de roda:</b></p>
+    <ul class="peq"><li><b>Sem olhar o papel:</b> uma pose inteira olhando só o modelo.</li>
+    <li><b>Folha que anda:</b> a cada sinal, passe a folha e continue o desenho do vizinho.</li>
+    <li><b>De memória:</b> olhe a pose toda, desenhe só depois que ela acabar.</li>
+    <li><b>Uma coisa que vi:</b> no fim, cada um aponta no desenho de outro uma coisa que viu.</li></ul></details>`;
   return h + `</section>`;
 }
 function ferrMin(d){ FA().min = Math.max(1, Math.min(120, FA().min + d)); save(); render(); }
@@ -1374,6 +1418,8 @@ function telaAtelie(){
   if(A.id === "musica") h += `<p class="discreto peq">A voz, as palmas e os pés bastam; um objeto que soa (um copo, uma panela) ajuda. O metrônomo é do app, e o app não ouve nem grava você. Nada de gritar: se doer, mais baixo.</p>`;
   if(A.id === "letras") h += `<p class="discreto peq">Um caderno, um lápis e um livro qualquer da casa. A escrita é à mão; na Gaveta vão, se quiser, a foto da página e o texto passado a limpo, só neste aparelho. O app não lê nem corrige o que você escreve, e nada é publicado.</p>`;
   if(A.id === "danca") h += `<p class="discreto peq">Três passos de espaço livre e chão sem tapete solto. Aqueça antes; se doer ou der tontura, pare. Tudo pode ser feito sentado.</p>`;
+  h += extrasHTML(A.id);
+  if(A.id === "musica") h += `<details class="cartao"><summary><b>Ala de escuta</b> <span class="discreto peq">o que ouvir, só os nomes</span></summary>${ESCUTA.map(([n, l]) => `<p class="peq"><b>${n}:</b> ${l.join("; ")}.</p>`).join("")}<p class="discreto peq">O app não toca gravações: procure onde você costuma ouvir.</p></details>`;
   if(A.id === "arquitetura") h += `<p class="discreto peq">A casa e o corpo como medida. Meça do chão, sem subir em nada; não mexa em fio, gás ou parede. Mude só o que der para desfazer.</p>`;
   if(A.id === "teatro") h += `<p class="discreto peq">Três passos de espaço livre, uma cadeira (que é a plateia) e a sua voz. Aqueça antes, não force a voz e afaste as quinas. Você imita, não iguala: escolhe até onde ir. O app não grava som nem imagem; na Gaveta vai, se quiser, uma anotação curta.</p>`;
   if(A.id === "escultura") h += `<p class="discreto peq">Massinha que não seca, um palito, uma colher e uma base que gire (um prato virado serve). Nada de faca de ponta; para talhar, corte para longe do corpo. Barro não vai no ralo: lave as mãos primeiro num balde.</p>`;
