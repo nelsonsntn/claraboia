@@ -708,9 +708,15 @@ const PONTES = {
 const TRILHAS_SALA = {
   desenho:[["O que está na mesa", "", ["PF6","TR-3E","FO-2C","LV-1C","CP-1C"]],
     ["Mão trocada", "Faça cada uma com a mão que não costuma desenhar, sem corrigir.", ["TR-1C","TR-2E","TR-2X","FO-1E","LV-1E"]]],
-  pintura:[["Com acrílica", "No lugar do guache. Ela seca depressa: ponha pouca na paleta e lave o pincel logo. O óleo fica de fora desta trilha.", ["PI-2C","PI-2X","MI-3C","QU-2E","QU-4X"]]],
+  pintura:[["Com acrílica", "No lugar do guache. Ela seca depressa: ponha pouca na paleta e lave o pincel logo. O óleo fica de fora desta trilha.", ["PI-2C","PI-2X","MI-3C","QU-2E","QU-4X"]],
+    ["Com óleo", "Sem terebintina nem aguarrás: tire o excesso do pincel num pano. Janela aberta, nada de comida ou bebida na mesa. Pano com óleo pode pegar fogo sozinho: guarde num pote de metal fechado e não deixe amontoado nem solto no lixo.", ["VA-2E","PI-2X","MI-3C","QU-2E","QU-4X"]]],
   fotografia:[["Câmera escura", "Nunca aponte a caixa nem a lente para o sol.", ["FO2","LU-1X","LU-2C","LU-3X","LU-4C"]]]
 };
+/* trilhas especiais: aparecem em várias salas */
+const TRILHAS_ESPECIAIS = [
+  ["Rostos", ["desenho","pintura","fotografia","escultura"], "Peça licença antes de olhar de perto ou fotografar. Um não encerra a carta.", ["RE-1C","RE-2C","FI-2E","RE-3E","RE-5C"]],
+  ["Bem-feito", ["pintura","fotografia","letras","escultura"], "Acabar também se aprende: revisar, escolher e saber a hora de parar.", ["QU-2E","FO7","VS-3P","TA-2C","QU-3P"], ["https://clarejo.com.br/oficina/","O bem-feito no trabalho: Oficina"]]
+];
 const VISITA = {
   escultura:["uma escultura da sua cidade", ["Escolha uma escultura pública que dê para rodear sem atravessar rua.", "Dê a volta inteira, devagar, e pare em quatro lados.", "Não suba nela nem toque, a não ser que o lugar convide.", "Em casa, modele de memória uma versão do tamanho da mão."]]
 };
@@ -725,6 +731,7 @@ function extrasHTML(id){
   h += (PONTES[id] || []).map(([d, t]) => `<p class="peq"><button class="lnk peq" onclick="${d.startsWith("http") ? `location.href='${d}'` : `trocarSala('${d}')`}">${t} ›</button></p>`).join("");
   if(VISITA[id]) h += cx("Visita", VISITA[id][0], `<ol class="peq">${VISITA[id][1].map(p => `<li>${p}</li>`).join("")}</ol>`);
   h += (TRILHAS_SALA[id] || []).map(([n, aviso, ids]) => cx("Trilha: " + n, "cinco cartas desta sala", (aviso ? `<p class="peq">${aviso}</p>` : "") + ids.map((c, i) => `<p class="peq">${i + 1}. <button class="lnk peq" onclick="fichaCarta('${c}')">${esc(cartaPorId(c).nome)}</button></p>`).join(""))).join("");
+  h += TRILHAS_ESPECIAIS.filter(t => t[1].includes(id)).map(([n, , aviso, ids, ponte]) => cx("Trilha: " + n, "cinco cartas de várias salas", `<p class="peq">${aviso}</p>` + ids.map((c, i) => `<p class="peq">${i + 1}. <button class="lnk peq" onclick="fichaCarta('${c}')">${esc(cartaPorId(c).nome)}</button> <span class="discreto">${esc(salaDe(cartaPorId(c)).nome)}</span></p>`).join("") + (ponte ? `<p class="peq"><button class="lnk peq" onclick="location.href='${ponte[0]}'">${ponte[1]} ›</button></p>` : ""))).join("");
   return h + cx("Trilhas", "cinco cartas por várias salas", TRILHAS.map(([n, salas, tipo]) => `<p class="peq"><b>${n}:</b> ${salas.map(s => { const a = SALAS[s], c = tipo === "porta" ? a.porta[0] : Object.values(a.escadas[0].degraus[0].cartas)[0]; return `<button class="lnk peq" onclick="fichaCarta('${c}')">${esc(a.nome)}</button>`; }).join(" · ")}</p>`).join(""));
 }
 const ESCUTA = [
@@ -736,6 +743,9 @@ const ESCUTA = [
   ["Com energia", ["forró pé de serra, como o de Luiz Gonzaga", "Beethoven, o último movimento da <i>Sinfonia nº 7</i>", "afrobeat, como o de Fela Kuti"]]
 ];
 const NOTICIAS = [
+  {id:"2026-12-29-trilhas-especiais", titulo:"Rostos, óleo e o bem-feito", itens:[
+    "Três trilhas novas: Rostos, Bem-feito (com ponte para a Oficina) e, na Pintura, Com óleo, com os cuidados do fogo nos panos."
+  ]},
   {id:"2026-12-29-trilhas", titulo:"Trilhas nas salas", itens:[
     "Trilhas de cinco cartas no Desenho, na Pintura e na Fotografia, e uma visita a uma escultura da cidade.",
     "Mais três pontes entre salas."
